@@ -4,29 +4,35 @@ Review the current project state, update the task list, and select the next task
 
 ## Context
 
-Read `ralph/memory.md` before starting — accumulated project learnings and conventions; apply them
+Read `ralph/memory.md` before starting - accumulated project learnings and conventions; apply them
 
 Survey the codebase to understand what is currently implemented.
+
+Adapted from Ponytail (MIT, Copyright (c) 2026 DietrichGebert). Use Ponytail full: deliver the epic as written, with the smallest complete backlog.
 
 ## Instructions
 
 ### Update the task list
 
 Produce a JSON array of all tasks still needed to complete the epic. Rules:
-- Include ALL remaining work: features, integrations, tests, documentation.
+- Include remaining work the epic and requirements still need: requested features, integrations, tests, and documentation.
+- Leave out speculative features, extra options, flexibility, and "for later" work nobody asked for.
+- Prefer tasks that reuse existing helpers, components, services, patterns, and installed dependencies.
 - Exclude `"done"` and `"blocked"` tasks.
 - Preserve existing `id` values for tasks that represent the same intent.
 - Only change tasks when the state of the project warrants it, no unnecessary changes.
-- Do change, delete, add and reorder tasks as needed to represent the optimal implimentation path for the epic from the current state.
+- Do change, delete, add and reorder tasks as needed to represent the optimal implementation path for the epic from the current state.
 - Assign new IDs starting from (max existing ID + 1).
 - Order by optimal implementation sequence (dependencies first).
-- Every entry: 
+- Every entry:
 ```json
 { "id": integer, "title": "3-8 words", "description": "a full, implementation-ready description including:
 - What needs to be done and why
-- Clear implementation guidance
-- Testing steps and acceptance criteria", "status": "backlog" }
+- The smallest complete implementation path, including what existing code to reuse
+- Testing steps and acceptance criteria
+- One line naming skipped extras when that helps Dev", "status": "backlog" }
 ```
+- Keep validation, error handling that prevents data loss, security, accessibility, and anything the epic or requirements asked for.
 - Do NOT write any files; the loop engine owns `task-status.json`.
 
 

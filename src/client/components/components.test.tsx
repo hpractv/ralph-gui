@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { describe, it, expect, afterEach, beforeAll } from "vitest";
+import { describe, it, expect, afterEach, beforeAll, vi } from "vitest";
 import { render, screen, fireEvent, cleanup } from "@testing-library/react";
 import "@testing-library/jest-dom/vitest";
 import { ErrorBanner } from "./ErrorBanner";
@@ -293,6 +293,7 @@ describe("ControlPanel", () => {
         onSaveSettings={noop}
         onSaveEpic={noop}
         onSavePrompt={noop}
+        onResetPrompt={noopResult}
         onSetRepo={noopResult}
         onRefreshBacklog={noopResult}
         isRunning={false}
@@ -317,6 +318,7 @@ describe("ControlPanel", () => {
         onSaveSettings={noop}
         onSaveEpic={noop}
         onSavePrompt={noop}
+        onResetPrompt={noopResult}
         onSetRepo={noopResult}
         onRefreshBacklog={noopResult}
         isRunning={false}
@@ -337,6 +339,7 @@ describe("ControlPanel", () => {
         onSaveSettings={noop}
         onSaveEpic={noop}
         onSavePrompt={noop}
+        onResetPrompt={noopResult}
         onSetRepo={noopResult}
         onRefreshBacklog={noopResult}
         isRunning={false}
@@ -358,6 +361,7 @@ describe("ControlPanel", () => {
         onSaveSettings={noop}
         onSaveEpic={noop}
         onSavePrompt={noop}
+        onResetPrompt={noopResult}
         onSetRepo={noopResult}
         onRefreshBacklog={noopResult}
         isRunning={true}
@@ -366,5 +370,77 @@ describe("ControlPanel", () => {
     );
     const btn = screen.getByText("Refresh Tasks");
     expect(btn).toBeDisabled();
+  });
+
+  it("shows Reset to default for the active prompt", () => {
+    render(
+      <ControlPanel
+        settings={defaultSettings}
+        epic=""
+        prompts={{ "plan-prompt.md": "custom plan" }}
+        repoRoot="/test/repo"
+        readiness={readyState}
+        onSaveSettings={noop}
+        onSaveEpic={noop}
+        onSavePrompt={noop}
+        onResetPrompt={noopResult}
+        onSetRepo={noopResult}
+        onRefreshBacklog={noopResult}
+        isRunning={false}
+        onClose={() => {}}
+      />
+    );
+    expect(screen.getByText("Reset to default")).toBeInTheDocument();
+    expect(screen.getByText("Reset to default")).not.toBeDisabled();
+  });
+
+  it("resets the active prompt after confirmation", async () => {
+    const onResetPrompt = async (name: string) => ({
+      ok: true,
+      content: `default ${name}`,
+    });
+    const confirm = vi.spyOn(window, "confirm").mockReturnValue(true);
+    render(
+      <ControlPanel
+        settings={defaultSettings}
+        epic=""
+        prompts={{ "plan-prompt.md": "custom plan" }}
+        repoRoot="/test/repo"
+        readiness={readyState}
+        onSaveSettings={noop}
+        onSaveEpic={noop}
+        onSavePrompt={noop}
+        onResetPrompt={onResetPrompt}
+        onSetRepo={noopResult}
+        onRefreshBacklog={noopResult}
+        isRunning={false}
+        onClose={() => {}}
+      />
+    );
+    fireEvent.click(screen.getByText("Reset to default"));
+    expect(confirm).toHaveBeenCalled();
+    expect(await screen.findByDisplayValue("default plan-prompt.md")).toBeInTheDocument();
+    confirm.mockRestore();
+  });
+
+  it("disables Reset to default when running", () => {
+    render(
+      <ControlPanel
+        settings={defaultSettings}
+        epic=""
+        prompts={{}}
+        repoRoot="/test/repo"
+        readiness={readyState}
+        onSaveSettings={noop}
+        onSaveEpic={noop}
+        onSavePrompt={noop}
+        onResetPrompt={noopResult}
+        onSetRepo={noopResult}
+        onRefreshBacklog={noopResult}
+        isRunning={true}
+        onClose={() => {}}
+      />
+    );
+    expect(screen.getByText("Reset to default")).toBeDisabled();
   });
 });

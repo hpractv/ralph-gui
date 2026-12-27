@@ -6,6 +6,8 @@ import {
   QA_PROMPT,
   MEMORY_MD,
   DEFAULT_EPIC,
+  DEFAULT_PROMPTS,
+  isPromptFile,
 } from "./templates.js";
 import { TaskManager, type StatusData } from "./task-manager.js";
 import { LLMCaller } from "./llm-caller.js";
@@ -650,6 +652,15 @@ export class RalphLoop {
 
   async writeRalphFile(name: string, content: string): Promise<void> {
     return this.fileManager.write(name, content);
+  }
+
+  async resetPrompt(name: string): Promise<string> {
+    if (!isPromptFile(name)) {
+      throw new Error(`Invalid prompt name: ${name}`);
+    }
+    const content = DEFAULT_PROMPTS[name];
+    await this.fileManager.write(name, content);
+    return content;
   }
 
   async isEpicConfigured(): Promise<boolean> {

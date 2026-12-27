@@ -16,6 +16,7 @@ export function ControlPanel({
   onSaveSettings,
   onSaveEpic,
   onSavePrompt,
+  onResetPrompt,
   onSetRepo,
   onRefreshBacklog,
   isRunning,
@@ -29,6 +30,7 @@ export function ControlPanel({
   onSaveSettings: (s: Settings) => Promise<void>;
   onSaveEpic: (content: string) => Promise<void>;
   onSavePrompt: (name: string, content: string) => Promise<void>;
+  onResetPrompt: (name: string) => Promise<{ ok: boolean; content?: string; error?: string }>;
   onSetRepo: (path: string) => Promise<{ ok: boolean; error?: string }>;
   onRefreshBacklog: () => Promise<{ ok: boolean; error?: string }>;
   isRunning: boolean;
@@ -43,6 +45,7 @@ export function ControlPanel({
   const [activePrompt, setActivePrompt] = useState(DEFAULT_PROMPT_KEY);
   const [localPrompt, setLocalPrompt] = useState("");
   const [promptSaved, setPromptSaved] = useState(false);
+  const [promptReset, setPromptReset] = useState(false);
   const [refreshing, setRefreshing] = useState(false);
   const repoLocked = !readiness.repoConfigured;
 
@@ -88,6 +91,19 @@ export function ControlPanel({
     await onSavePrompt(activePrompt, localPrompt);
     setPromptSaved(true);
     setTimeout(() => setPromptSaved(false), 2000);
+  }
+
+  async function handleResetPrompt() {
+    const label = activePrompt.replace("-prompt.md", "");
+    if (!window.confirm(`Reset the ${label} prompt to the built-in default? This replaces the saved file.`)) {
+      return;
+    }
+    const result = await onResetPrompt(activePrompt);
+    if (result.ok && typeof result.content === "string") {
+      setLocalPrompt(result.content);
+      setPromptReset(true);
+      setTimeout(() => setPromptReset(false), 2000);
+    }
   }
 
   return (
@@ -141,6 +157,9 @@ export function ControlPanel({
         onLocalPromptChange={setLocalPrompt}
         promptSaved={promptSaved}
         onSavePrompt={handleSavePrompt}
+        isRunning={isRunning}
+        promptReset={promptReset}
+        onResetPrompt={handleResetPrompt}
       />
     </aside>
   );

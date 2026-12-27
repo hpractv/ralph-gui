@@ -4,7 +4,7 @@ import { WebSocketServer, WebSocket } from "ws";
 import path from "path";
 import { fileURLToPath } from "url";
 import { RalphLoop } from "./ralph-loop.js";
-import { DEFAULT_SETTINGS } from "./templates.js";
+import { DEFAULT_SETTINGS, PROMPT_FILES, isPromptFile } from "./templates.js";
 import { getArg, hasFlag, applyCliSettingsOverrides } from "./cli-args.js";
 
 // --- CLI args ---
@@ -142,7 +142,7 @@ async function getInitData() {
   }
   const prompts: Record<string, string> = {};
   if (loop) {
-    for (const name of ["plan-prompt.md", "dev-prompt.md", "qa-prompt.md"]) {
+    for (const name of PROMPT_FILES) {
       try { prompts[name] = await loop.readRalphFile(name); } catch { /* */ }
     }
   }
@@ -272,11 +272,10 @@ app.put("/api/epic", async (req, res) => {
 });
 
 // Prompts
-const PROMPT_FILES = ["plan-prompt.md", "dev-prompt.md", "qa-prompt.md"];
 app.get("/api/prompts/:name", async (req, res) => {
   if (!loop) return res.json({ content: "" });
   const name = req.params.name;
-  if (!PROMPT_FILES.includes(name)) return res.status(400).json({ ok: false, error: "Invalid prompt name" });
+  if (!isPromptFile(name)) return res.status(400).json({ ok: false, error: "Invalid prompt name" });
   try {
     res.json({ content: await loop.readRalphFile(name) });
   } catch {
@@ -287,10 +286,25 @@ app.put("/api/prompts/:name", async (req, res) => {
   const activeLoop = requireRepoConfigured(res);
   if (!activeLoop) return;
   const name = req.params.name;
-  if (!PROMPT_FILES.includes(name)) return res.status(400).json({ ok: false, error: "Invalid prompt name" });
+  if (!isPromptFile(name)) return res.status(400).json({ ok: false, error: "Invalid prompt name" });
   try {
     await activeLoop.writeRalphFile(name, req.body.content);
     res.json({ ok: true });
+  } catch (err) {
+    res.status(500).json({ ok: false, error: String(err) });
+  }
+});
+app.post("/api/prompts/:name/reset", async (req, res) => {
+  const activeLoop = requireRepoConfigured(res);
+  if (!activeLoop) return;
+  const name = req.params.name;
+  if (!isPromptFile(name)) return res.status(400).json({ ok: false, error: "Invalid prompt name" });
+  if (activeLoop.isRunning) {
+    return res.status(409).json({ ok: false, error: "Cannot reset prompt while loop is running" });
+  }
+  try {
+    const content = await activeLoop.resetPrompt(name);
+    res.json({ ok: true, content });
   } catch (err) {
     res.status(500).json({ ok: false, error: String(err) });
   }
